@@ -3,9 +3,7 @@ package com.opentable.privatedining.service;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
-import org.bson.types.ObjectId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.opentable.privatedining.exception.InvalidPartySizeException;
 import com.opentable.privatedining.model.Reservation;
 import com.opentable.privatedining.model.Space;
+import com.opentable.privatedining.model.ReservationTestFixture;
 
 class ConcurrentReservationsSpaceCapacityVerifierTest {
     
@@ -33,14 +32,10 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
 
     @Test
     void shouldAddReservationIfNoOthersAddedPreviouslyAndReservationIsWithinLimits() {
-        Reservation reservation = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                50,
-                "some status"
+                50
         );
         
         verifier.add(reservation);
@@ -49,32 +44,20 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
 
     @Test
     void shouldAddReservationsIfOverlappingReservationAreWithinLimits() {
-        Reservation reservation1 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation1 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                25,
-                "some status"
+                25
         );
-        Reservation reservation2 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation2 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                25,
-                "some status"
+                25
         );
-        Reservation reservation3 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation3 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                25,
-                "some status"
+                25
         );
         
         verifier.add(reservation1);
@@ -84,23 +67,15 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
    
     @Test
     void shouldAddReservationsIfReservationDontOverlapAndAreWithinLimits() {
-        Reservation reservation1 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation1 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(17).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(18).withMinute(30).withSecond(0).withNano(0),
-                51,
-                "some status"
+                51
         );
-        Reservation reservation2 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation2 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                51,
-                "some status"
+                51
         );
         
         verifier.add(reservation1);
@@ -109,14 +84,10 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
 
     @Test
     void shouldFailToAddReservationReservationIsForPartySizeGreaterThanMaximumCapacity() {
-        Reservation reservation = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                101,
-                "some status"
+                101
         );
         
         assertThrows(
@@ -127,14 +98,10 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
 
     @Test
     void shouldFailToAddReservationReservationIsForPartySizeLessThanMinimumCapacity() {
-        Reservation reservation = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                4,
-                "some status"
+                4
         );
         
         assertThrows(
@@ -145,23 +112,15 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
     
     @Test
     void shouldFailToAddReservationsIfOverlappingReservationIsGreaterThanMaximumLimit() {
-        Reservation reservation1 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation1 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                50,
-                "some status"
+                50
         );
-        Reservation reservation2 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation2 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                51,
-                "some status"
+                51
         );
         
         verifier.add(reservation1);
@@ -174,23 +133,15 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
     
     @Test
     void shouldFailToAddReservationsIfAnyOverlapMakingCombinedPartySizeGreateThanMaximumLimits() {
-        Reservation reservation1 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation1 = ReservationTestFixture.reservation( 
                 LocalDateTime.now().plusDays(2).withHour(17).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(1),
-                51,
-                "some status"
+                51
         );
-        Reservation reservation2 = new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
-                "someCustomer@email.com", 
+        Reservation reservation2 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0),
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(30).withSecond(0).withNano(0),
-                51,
-                "some status"
+                51
         );
         
         verifier.add(reservation1);
