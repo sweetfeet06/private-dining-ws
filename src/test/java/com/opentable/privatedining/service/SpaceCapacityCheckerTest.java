@@ -69,14 +69,14 @@ class SpaceCapacityCheckerTest {
                 30
         );
         Reservation reservation2 = ReservationTestFixture.reservation(
-                LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0), 
-                LocalDateTime.now().plusDays(2).withHour(20).withMinute(0).withSecond(0).withNano(0), 
-                80
-        );
-        Reservation reservation3 = ReservationTestFixture.reservation(
                 LocalDateTime.now().plusDays(2).withHour(20).withMinute(0).withSecond(0).withNano(0), 
                 LocalDateTime.now().plusDays(2).withHour(21).withMinute(30).withSecond(0).withNano(0), 
                 30
+        );
+        Reservation reservation3 = ReservationTestFixture.reservation(
+                LocalDateTime.now().plusDays(2).withHour(19).withMinute(0).withSecond(0).withNano(0), 
+                LocalDateTime.now().plusDays(2).withHour(20).withMinute(0).withSecond(0).withNano(0), 
+                80
         );
         List<Reservation> existingReservations = new ArrayList<Reservation>();
         existingReservations.add(reservation1);
