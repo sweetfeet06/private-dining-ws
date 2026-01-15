@@ -10,8 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import com.opentable.privatedining.exception.InvalidPartySizeException;
 import com.opentable.privatedining.model.Reservation;
-import com.opentable.privatedining.model.Space;
 import com.opentable.privatedining.model.ReservationTestFixture;
+import com.opentable.privatedining.model.Space;
+import com.opentable.privatedining.model.SpaceTestFixture;
 
 class ConcurrentReservationsSpaceCapacityVerifierTest {
     
@@ -20,7 +21,7 @@ class ConcurrentReservationsSpaceCapacityVerifierTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        space = new Space("test space", 5, 100);
+        space = SpaceTestFixture.space("test space", 5, 100);
         verifier = new ConcurrentReservationsSpaceCapacityVerifier(space);
     }
 
