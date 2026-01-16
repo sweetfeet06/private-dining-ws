@@ -9,12 +9,17 @@ import com.opentable.privatedining.model.Reservation;
 import com.opentable.privatedining.model.Restaurant;
 import com.opentable.privatedining.model.Space;
 import com.opentable.privatedining.repository.ReservationRepository;
+
 import org.bson.types.ObjectId;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Example;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -41,6 +46,9 @@ class ReservationServiceTest {
 
     @Mock
     private RestaurantService restaurantService;
+    
+    @Spy
+    private SpaceCapacityChecker spaceCapacityChecker;
 
     @InjectMocks
     private ReservationService reservationService;
@@ -95,212 +103,6 @@ class ReservationServiceTest {
         // Then
         assertFalse(result.isPresent());
         verify(reservationRepository).findById(reservationId);
-    }
-
-    @Test
-    void createReservation_WhenValidReservation_ShouldReturnSavedReservation() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation reservation = createTestReservation("customer@example.com", 4);
-        reservation.setRestaurantId(restaurantId);
-        reservation.setSpaceId(spaceId);
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
-        Space space = new Space("Test Space", 2, 8);
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        Reservation savedReservation = createTestReservation("customer@example.com", 4);
-        savedReservation.setId(new ObjectId());
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-        when(reservationRepository.findAll()).thenReturn(Arrays.asList());
-        when(reservationRepository.save(reservation)).thenReturn(savedReservation);
-
-        // When
-        Reservation result = reservationService.createReservation(reservation);
-
-        // Then
-        assertNotNull(result);
-        assertNotNull(result.getId());
-        verify(restaurantService).getRestaurantById(restaurantId);
-        verify(reservationRepository).save(reservation);
-    }
-
-    @Test
-    void createReservation_WhenRestaurantNotFound_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        Reservation reservation = createTestReservation("customer@example.com", 4);
-        reservation.setRestaurantId(restaurantId);
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.empty());
-
-        // When & Then
-        assertThrows(RestaurantNotFoundException.class, () -> {
-            reservationService.createReservation(reservation);
-        });
-        verify(restaurantService).getRestaurantById(restaurantId);
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-
-    @Test
-    void createReservation_WhenSpaceNotFound_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation reservation = createTestReservation("customer@example.com", 4);
-        reservation.setRestaurantId(restaurantId);
-        reservation.setSpaceId(spaceId);
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-
-        // When & Then
-        assertThrows(SpaceNotFoundException.class, () -> {
-            reservationService.createReservation(reservation);
-        });
-        verify(restaurantService).getRestaurantById(restaurantId);
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-
-    @Test
-    void createReservation_WhenPartySizeBelowMinCapacity_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation reservation = createTestReservation("customer@example.com", 1); // Below min capacity
-        reservation.setRestaurantId(restaurantId);
-        reservation.setSpaceId(spaceId);
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
-        Space space = new Space("Test Space", 2, 8); // Min capacity is 2
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-
-        // When & Then
-        assertThrows(InvalidPartySizeException.class, () -> {
-            reservationService.createReservation(reservation);
-        });
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-
-    @Test
-    void createReservation_WhenPartySizeAboveMaxCapacity_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation reservation = createTestReservation("customer@example.com", 10); // Above max capacity
-        reservation.setRestaurantId(restaurantId);
-        reservation.setSpaceId(spaceId);
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
-        Space space = new Space("Test Space", 2, 8); // Max capacity is 8
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-
-        // When & Then
-        assertThrows(InvalidPartySizeException.class, () -> {
-            reservationService.createReservation(reservation);
-        });
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-
-    @Test
-    void createReservation_WhenOverlappingReservationExists_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-
-        LocalDateTime startTime = LocalDateTime.now().plusDays(1);
-        LocalDateTime endTime = startTime.plusHours(2);
-
-        Reservation newReservation = createTestReservation("customer@example.com", 4);
-        newReservation.setRestaurantId(restaurantId);
-        newReservation.setSpaceId(spaceId);
-        newReservation.setStartTime(startTime);
-        newReservation.setEndTime(endTime);
-
-        // Existing overlapping reservation
-        Reservation existingReservation = createTestReservation("other@example.com", 2);
-        existingReservation.setRestaurantId(restaurantId);
-        existingReservation.setSpaceId(spaceId);
-        existingReservation.setStartTime(startTime.minusMinutes(30));
-        existingReservation.setEndTime(endTime.minusMinutes(30));
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
-        Space space = new Space("Test Space", 2, 8);
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-        when(reservationRepository.findAll()).thenReturn(Arrays.asList(existingReservation));
-
-        // When & Then
-        assertThrows(ReservationConflictException.class, () -> {
-            reservationService.createReservation(newReservation);
-        });
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-    
-
-    @Test
-    void createReservation_WhenStartBeforeOperatingWindow_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation newReservation = createTestReservation("customer@example.com", 4);
-        newReservation.setRestaurantId(restaurantId);
-        newReservation.setSpaceId(spaceId);
-        newReservation.setStartTime(LocalDateTime.now().plusDays(2).withHour(9).withMinute(59).withSecond(0).withNano(0));
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
-        Space space = new Space("Test Space", 2, 8);
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-        when(reservationRepository.findAll()).thenReturn(Arrays.asList());
-
-        // When
-        // Then
-        assertThrows(ReservationOutsideOperatingWindowException.class, () -> {
-            reservationService.createReservation(newReservation);
-        });
-        verify(reservationRepository, never()).save(any(Reservation.class));
-    }
-    
-
-    @Test
-    void createReservation_WhenEndAfterOperatingWindow_ShouldThrowException() {
-        // Given
-        ObjectId restaurantId = new ObjectId();
-        UUID spaceId = UUID.randomUUID();
-        Reservation newReservation = createTestReservation("customer@example.com", 4);
-        newReservation.setRestaurantId(restaurantId);
-        newReservation.setSpaceId(spaceId);
-        newReservation.setEndTime(LocalDateTime.now().plusDays(2).withHour(23).withMinute(1).withSecond(0).withNano(0));
-
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
-        Space space = new Space("Test Space", 2, 8);
-        space.setId(spaceId);
-        restaurant.setSpaces(List.of(space));
-
-        when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
-        when(reservationRepository.findAll()).thenReturn(Arrays.asList());
-
-        // When
-        // Then
-        assertThrows(ReservationOutsideOperatingWindowException.class, () -> {
-            reservationService.createReservation(newReservation);
-        });
-        verify(reservationRepository, never()).save(any(Reservation.class));
     }
 
     @Test
@@ -396,6 +198,336 @@ class ReservationServiceTest {
         assertEquals("customer1@example.com", result.get(0).getCustomerEmail());
         assertEquals("customer3@example.com", result.get(1).getCustomerEmail());
         verify(reservationRepository).findAll();
+    }
+    
+    @Nested
+    @DisplayName("Original create reservation tests")
+    class CreateReservationV1Tests {
+        @Test
+        void createReservation_WhenValidReservation_ShouldReturnSavedReservation() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8);
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            Reservation savedReservation = createTestReservation("customer@example.com", 4);
+            savedReservation.setId(new ObjectId());
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+            when(reservationRepository.findAll()).thenReturn(Arrays.asList());
+            when(reservationRepository.save(reservation)).thenReturn(savedReservation);
+
+            // When
+            Reservation result = reservationService.createReservation(reservation);
+
+            // Then
+            assertNotNull(result);
+            assertNotNull(result.getId());
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository).save(reservation);
+        }
+
+        @Test
+        void createReservation_WhenRestaurantNotFound_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.empty());
+
+            // When & Then
+            assertThrows(RestaurantNotFoundException.class, () -> {
+                reservationService.createReservation(reservation);
+            });
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenSpaceNotFound_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(SpaceNotFoundException.class, () -> {
+                reservationService.createReservation(reservation);
+            });
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenPartySizeBelowMinCapacity_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 1); // Below min capacity
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8); // Min capacity is 2
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(InvalidPartySizeException.class, () -> {
+                reservationService.createReservation(reservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenPartySizeAboveMaxCapacity_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 10); // Above max capacity
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8); // Max capacity is 8
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(InvalidPartySizeException.class, () -> {
+                reservationService.createReservation(reservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenOverlappingReservationExists_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+
+            LocalDateTime startTime = LocalDateTime.now().plusDays(1);
+            LocalDateTime endTime = startTime.plusHours(2);
+
+            Reservation newReservation = createTestReservation("customer@example.com", 4);
+            newReservation.setRestaurantId(restaurantId);
+            newReservation.setSpaceId(spaceId);
+            newReservation.setStartTime(startTime);
+            newReservation.setEndTime(endTime);
+
+            // Existing overlapping reservation
+            Reservation existingReservation = createTestReservation("other@example.com", 2);
+            existingReservation.setRestaurantId(restaurantId);
+            existingReservation.setSpaceId(spaceId);
+            existingReservation.setStartTime(startTime.minusMinutes(30));
+            existingReservation.setEndTime(endTime.minusMinutes(30));
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8);
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+            when(reservationRepository.findAll()).thenReturn(Arrays.asList(existingReservation));
+
+            // When & Then
+            assertThrows(ReservationConflictException.class, () -> {
+                reservationService.createReservation(newReservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+    }
+    
+    
+    @Nested
+    @DisplayName("Create reservation version 2  tests")
+    class CreateReservationV2Tests {
+        @Test
+        void createReservation_WhenValidReservation_ShouldReturnSavedReservation() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8);
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            Reservation savedReservation = createTestReservation("customer@example.com", 4);
+            savedReservation.setId(new ObjectId());
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+            when(reservationRepository.findAll((Example<Reservation>) any(Example.class))).thenReturn(Arrays.asList());
+            when(reservationRepository.save(reservation)).thenReturn(savedReservation);
+
+            // When
+            Reservation result = reservationService.createReservationV2(reservation);
+
+            // Then
+            assertNotNull(result);
+            assertNotNull(result.getId());
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository).save(reservation);
+        }
+
+        @Test
+        void createReservation_WhenRestaurantNotFound_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.empty());
+
+            // When & Then
+            assertThrows(RestaurantNotFoundException.class, () -> {
+                reservationService.createReservationV2(reservation);
+            });
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenSpaceNotFound_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(SpaceNotFoundException.class, () -> {
+                reservationService.createReservationV2(reservation);
+            });
+            verify(restaurantService).getRestaurantById(restaurantId);
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenPartySizeBelowMinCapacity_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 1); // Below min capacity
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8); // Min capacity is 2
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(InvalidPartySizeException.class, () -> {
+                reservationService.createReservationV2(reservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+
+        @Test
+        void createReservation_WhenPartySizeAboveMaxCapacity_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation reservation = createTestReservation("customer@example.com", 10); // Above max capacity
+            reservation.setRestaurantId(restaurantId);
+            reservation.setSpaceId(spaceId);
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8); // Max capacity is 8
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When & Then
+            assertThrows(InvalidPartySizeException.class, () -> {
+                reservationService.createReservationV2(reservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+        
+
+        @SuppressWarnings("unchecked")
+        @Test
+        void createReservation_WhenStartBeforeOperatingWindow_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation newReservation = createTestReservation("customer@example.com", 4);
+            newReservation.setRestaurantId(restaurantId);
+            newReservation.setSpaceId(spaceId);
+            newReservation.setStartTime(LocalDateTime.now().plusDays(2).withHour(9).withMinute(59).withSecond(0).withNano(0));
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8);
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When
+            // Then
+            assertThrows(ReservationOutsideOperatingWindowException.class, () -> {
+                reservationService.createReservationV2(newReservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
+        
+
+        @SuppressWarnings("unchecked")
+        @Test
+        void createReservation_WhenEndAfterOperatingWindow_ShouldThrowException() {
+            // Given
+            ObjectId restaurantId = new ObjectId();
+            UUID spaceId = UUID.randomUUID();
+            Reservation newReservation = createTestReservation("customer@example.com", 4);
+            newReservation.setRestaurantId(restaurantId);
+            newReservation.setSpaceId(spaceId);
+            newReservation.setEndTime(LocalDateTime.now().plusDays(2).withHour(23).withMinute(1).withSecond(0).withNano(0));
+
+            Restaurant restaurant = new Restaurant("Test Restaurant", "Address", "Cuisine", 50, LocalTime.of(10, 0), LocalTime.of(23, 0));
+            Space space = new Space("Test Space", 2, 8);
+            space.setId(spaceId);
+            restaurant.setSpaces(List.of(space));
+
+            when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
+
+            // When
+            // Then
+            assertThrows(ReservationOutsideOperatingWindowException.class, () -> {
+                reservationService.createReservationV2(newReservation);
+            });
+            verify(reservationRepository, never()).save(any(Reservation.class));
+        }
     }
 
     private Reservation createTestReservation(String customerEmail, int partySize) {

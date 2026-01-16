@@ -1,17 +1,19 @@
 package com.opentable.privatedining.service;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.stereotype.Service;
 
 import com.opentable.privatedining.exception.InvalidPartySizeException;
 import com.opentable.privatedining.exception.ReservationConflictException;
-import com.opentable.privatedining.exception.ReservationNotFoundException;
+import com.opentable.privatedining.exception.ReservationOutsideOperatingWindowException;
 import com.opentable.privatedining.exception.RestaurantNotFoundException;
 import com.opentable.privatedining.exception.SpaceNotFoundException;
 import com.opentable.privatedining.model.Reservation;
@@ -25,10 +27,17 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
 
     private final RestaurantService restaurantService;
+    
+    private final SpaceCapacityChecker spaceCapacityChecker;
 
-    public ReservationService(ReservationRepository reservationRepository, RestaurantService restaurantService) {
+    public ReservationService(
+            ReservationRepository reservationRepository, 
+            RestaurantService restaurantService, 
+            SpaceCapacityChecker spaceCapacityChecker
+    ) {
         this.reservationRepository = reservationRepository;
         this.restaurantService = restaurantService;
+        this.spaceCapacityChecker = spaceCapacityChecker;
     }
 
     public List<Reservation> getAllReservations() {
@@ -38,10 +47,25 @@ public class ReservationService {
     public Optional<Reservation> getReservationById(ObjectId id) {
         return reservationRepository.findById(id);
     }
+    
+    public List<Reservation> getReservationsForSpace(
+    		ObjectId restaurantId, UUID spaceId
+    ) {
+    	Reservation probe = new Reservation();
+    	probe.setRestaurantId(restaurantId); 
+    	probe.setSpaceId(spaceId);
+
+    	// Configure the matcher
+    	ExampleMatcher matcher = ExampleMatcher.matching();
+    	  
+    	Example<Reservation> example = Example.of(probe, matcher);
+    	return reservationRepository.findAll(example);
+    }
 
     public Reservation createReservation(Reservation reservation) {
         // Validate that the restaurant exists
-        Space space = getSpaceForReservation(reservation);
+        Restaurant restaurant = getRestaurantForReservation(reservation);
+        Space space = getSpaceForReservation(reservation, restaurant);
 
 
         // Validate party size is within space capacity
@@ -61,20 +85,54 @@ public class ReservationService {
 
         return reservationRepository.save(reservation);
     }
+    
+    public Reservation createReservationV2(Reservation newReservation) {
+        //Method enable overlapping reservations as long as capacity not exceeded
+    	// Validate that the restaurant exists
+        Restaurant restaurant = getRestaurantForReservation(newReservation);
+        Space space = getSpaceForReservation(newReservation, restaurant);
+        
+        checkWithinOperatingWindow(newReservation, restaurant);
+        
+        spaceCapacityChecker.verifyCapacityNotExceeded(
+                space, getReservationsForSpace(newReservation.getRestaurantId(), space.getId()), newReservation
+        );
 
-	private Space getSpaceForReservation(Reservation reservation) {
-		Optional<com.opentable.privatedining.model.Restaurant> restaurantOpt =
+        return reservationRepository.save(newReservation);
+    }
+
+	private void checkWithinOperatingWindow(Reservation reservation, Restaurant restaurant) {
+        if (
+                reservation.getStartTime().toLocalTime().isBefore(restaurant.getOpeningTime()) ||
+                reservation.getEndTime().toLocalTime().isAfter(restaurant.getClosingTime())
+        ) {
+            throw new ReservationOutsideOperatingWindowException(
+                    restaurant.getId(), reservation.getStartTime(), reservation.getEndTime(), restaurant.getOpeningTime(), restaurant.getClosingTime()
+            );
+        }
+    }
+
+    private Space getSpaceForReservation(
+	        Reservation reservation,
+	        Restaurant restaurant
+	) {
+		
+        Space space = restaurant.getSpaces().stream().filter(s -> s.getId().equals(reservation.getSpaceId()))
+            .findFirst()
+            .orElseThrow(() -> new SpaceNotFoundException(reservation.getRestaurantId(), reservation.getSpaceId()));
+		return space;
+	}
+
+    private Restaurant getRestaurantForReservation(Reservation reservation) {
+        Optional<com.opentable.privatedining.model.Restaurant> restaurantOpt =
             restaurantService.getRestaurantById(reservation.getRestaurantId());
         if (restaurantOpt.isEmpty()) {
             throw new RestaurantNotFoundException(reservation.getRestaurantId());
         }
 
         Restaurant restaurant = restaurantOpt.get();
-        Space space = restaurant.getSpaces().stream().filter(s -> s.getId().equals(reservation.getSpaceId()))
-            .findFirst()
-            .orElseThrow(() -> new SpaceNotFoundException(reservation.getRestaurantId(), reservation.getSpaceId()));
-		return space;
-	}
+        return restaurant;
+    }
 
     public boolean deleteReservation(ObjectId id) {
         Optional<Reservation> existingReservation = reservationRepository.findById(id);

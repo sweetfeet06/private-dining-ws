@@ -5,7 +5,6 @@ import com.opentable.privatedining.dto.SpaceDTO;
 import com.opentable.privatedining.model.Restaurant;
 import com.opentable.privatedining.model.Space;
 import org.bson.types.ObjectId;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -39,7 +38,9 @@ public class RestaurantMapper {
                 restaurant.getAddress(),
                 restaurant.getCuisineType(),
                 restaurant.getCapacity(),
-                spaceDTOs
+                spaceDTOs,
+                restaurant.getOpeningTime(),
+                restaurant.getClosingTime()
         );
     }
 
@@ -52,7 +53,9 @@ public class RestaurantMapper {
                 restaurantDTO.getName(),
                 restaurantDTO.getAddress(),
                 restaurantDTO.getCuisineType(),
-                restaurantDTO.getCapacity()
+                restaurantDTO.getCapacity(),
+                restaurantDTO.getOpeningTime(),
+                restaurantDTO.getClosingTime()
         );
 
         if (restaurantDTO.getId() != null && !restaurantDTO.getId().isEmpty()) {

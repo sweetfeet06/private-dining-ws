@@ -12,6 +12,10 @@ import com.opentable.privatedining.model.Space;
 @Component
 public class SpaceCapacityChecker {
     
+    public SpaceCapacityChecker() {
+        
+    }
+    
     private Comparator<Reservation> reservationComparator = Comparator.comparing(Reservation::getStartTime)
             .thenComparing(Reservation::getEndTime);
     

@@ -2,6 +2,7 @@ package com.opentable.privatedining.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,26 +25,41 @@ public class RestaurantDTO {
 
     @Schema(description = "List of spaces available in the restaurant")
     private List<SpaceDTO> spaces;
+    
+    @Schema(description = "Opening time of the restaurant")
+    private LocalTime openingTime;
+
+    @Schema(description = "Closing time of the restaurant")
+    private LocalTime closingTime;
 
     public RestaurantDTO() {
         this.spaces = new ArrayList<>();
     }
 
-    public RestaurantDTO(String name, String address, String cuisineType, Integer capacity) {
+    public RestaurantDTO(
+            String name, String address, String cuisineType, Integer capacity, LocalTime openingTime,
+            LocalTime closingTime
+    ) {
         this.name = name;
         this.address = address;
         this.cuisineType = cuisineType;
         this.capacity = capacity;
         this.spaces = new ArrayList<>();
+        this.openingTime = openingTime;
+        this.closingTime = closingTime;
     }
 
-    public RestaurantDTO(String id, String name, String address, String cuisineType, Integer capacity, List<SpaceDTO> spaces) {
+    public RestaurantDTO(String id, String name, String address, String cuisineType, Integer capacity, List<SpaceDTO> spaces,
+            LocalTime openingTime, LocalTime closingTime
+    ) {
         this.id = id;
         this.name = name;
         this.address = address;
         this.cuisineType = cuisineType;
         this.capacity = capacity;
         this.spaces = spaces != null ? spaces : new ArrayList<>();
+        this.openingTime = openingTime;
+        this.closingTime = closingTime;
     }
 
     public String getId() {
@@ -92,5 +108,22 @@ public class RestaurantDTO {
 
     public void setSpaces(List<SpaceDTO> spaces) {
         this.spaces = spaces;
+    }
+
+    
+    public LocalTime getOpeningTime() {
+        return openingTime;
+    }
+
+    public void setOpeningTime(LocalTime openingTime) {
+        this.openingTime = openingTime;
+    }
+
+    public LocalTime getClosingTime() {
+        return closingTime;
+    }
+
+    public void setClosingTime(LocalTime closingTime) {
+        this.closingTime = closingTime;
     }
 }

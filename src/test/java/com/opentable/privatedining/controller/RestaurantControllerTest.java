@@ -16,6 +16,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -48,12 +49,16 @@ class RestaurantControllerTest {
     @Test
     void getAllRestaurants_ShouldReturnListOfRestaurants() throws Exception {
         // Given
-        Restaurant restaurant1 = new Restaurant("Restaurant 1", "Address 1", "Italian", 50);
-        Restaurant restaurant2 = new Restaurant("Restaurant 2", "Address 2", "French", 30);
+        Restaurant restaurant1 = new Restaurant("Restaurant 1", "Address 1", "Italian", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
+        Restaurant restaurant2 = new Restaurant("Restaurant 2", "Address 2", "French", 30, LocalTime.of(9, 0), LocalTime.of(11, 0));
         List<Restaurant> restaurants = Arrays.asList(restaurant1, restaurant2);
 
-        RestaurantDTO restaurantDTO1 = new RestaurantDTO("1", "Restaurant 1", "Address 1", "Italian", 50, Arrays.asList());
-        RestaurantDTO restaurantDTO2 = new RestaurantDTO("2", "Restaurant 2", "Address 2", "French", 30, Arrays.asList());
+        RestaurantDTO restaurantDTO1 = new RestaurantDTO(
+                "1", "Restaurant 1", "Address 1", "Italian", 50, Arrays.asList(), LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
+        RestaurantDTO restaurantDTO2 = new RestaurantDTO(
+                "2", "Restaurant 2", "Address 2", "French", 30, Arrays.asList(), LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(restaurantService.getAllRestaurants()).thenReturn(restaurants);
         when(restaurantMapper.toDTO(any(Restaurant.class))).thenReturn(restaurantDTO1).thenReturn(restaurantDTO2);
@@ -74,10 +79,12 @@ class RestaurantControllerTest {
     void getRestaurantById_WhenRestaurantExists_ShouldReturnRestaurant() throws Exception {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 40);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 40, LocalTime.of(9, 0), LocalTime.of(11, 0));
         restaurant.setId(restaurantId);
 
-        RestaurantDTO restaurantDTO = new RestaurantDTO(restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 40, Arrays.asList());
+        RestaurantDTO restaurantDTO = new RestaurantDTO(
+                restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 40, Arrays.asList(), LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(restaurantService.getRestaurantById(restaurantId)).thenReturn(Optional.of(restaurant));
         when(restaurantMapper.toDTO(any(Restaurant.class))).thenReturn(restaurantDTO);
@@ -113,11 +120,16 @@ class RestaurantControllerTest {
     @Test
     void createRestaurant_ShouldReturnCreatedRestaurant() throws Exception {
         // Given
-        RestaurantDTO inputRestaurantDTO = new RestaurantDTO("New Restaurant", "New Address", "New Cuisine", 60);
-        Restaurant restaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60);
-        Restaurant savedRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60);
+        RestaurantDTO inputRestaurantDTO = new RestaurantDTO(
+                "New Restaurant", "New Address", "New Cuisine", 60, LocalTime.of(0, 0), LocalTime.of(0, 0)
+        );
+        Restaurant restaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60, LocalTime.of(0, 0), LocalTime.of(0, 0));
+        Restaurant savedRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60, LocalTime.of(9, 0), LocalTime.of(11, 0));
         savedRestaurant.setId(new ObjectId());
-        RestaurantDTO savedRestaurantDTO = new RestaurantDTO(savedRestaurant.getId().toString(), "New Restaurant", "New Address", "New Cuisine", 60, Arrays.asList());
+        RestaurantDTO savedRestaurantDTO = new RestaurantDTO(
+                savedRestaurant.getId().toString(), "New Restaurant", "New Address", "New Cuisine", 60, Arrays.asList(),
+                LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(restaurantMapper.toModel(any(RestaurantDTO.class))).thenReturn(restaurant);
         when(restaurantService.createRestaurant(any(Restaurant.class))).thenReturn(savedRestaurant);
@@ -139,11 +151,19 @@ class RestaurantControllerTest {
     void updateRestaurant_WhenRestaurantExists_ShouldReturnUpdatedRestaurant() throws Exception {
         // Given
         ObjectId restaurantId = new ObjectId();
-        RestaurantDTO inputRestaurantDTO = new RestaurantDTO("Updated Restaurant", "Updated Address", "Updated Cuisine", 70);
-        Restaurant restaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70);
-        Restaurant updatedRestaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70);
+        RestaurantDTO inputRestaurantDTO = new RestaurantDTO(
+                "Updated Restaurant", "Updated Address", "Updated Cuisine", 70, LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
+        Restaurant restaurant = new Restaurant(
+                "Updated Restaurant", "Updated Address", "Updated Cuisine", 70, LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
+        Restaurant updatedRestaurant = new Restaurant(
+                "Updated Restaurant", "Updated Address", "Updated Cuisine", 70, LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
         updatedRestaurant.setId(restaurantId);
-        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(restaurantId.toString(), "Updated Restaurant", "Updated Address", "Updated Cuisine", 70, Arrays.asList());
+        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(
+                restaurantId.toString(), "Updated Restaurant", "Updated Address", "Updated Cuisine", 70, Arrays.asList(), LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(restaurantMapper.toModel(any(RestaurantDTO.class))).thenReturn(restaurant);
         when(restaurantService.updateRestaurant(eq(restaurantId), any(Restaurant.class))).thenReturn(Optional.of(updatedRestaurant));
@@ -163,8 +183,8 @@ class RestaurantControllerTest {
     void updateRestaurant_WhenRestaurantNotFound_ShouldReturn404() throws Exception {
         // Given
         ObjectId restaurantId = new ObjectId();
-        RestaurantDTO restaurantDTO = new RestaurantDTO("Restaurant", "Address", "Cuisine", 50);
-        Restaurant restaurant = new Restaurant("Restaurant", "Address", "Cuisine", 50);
+        RestaurantDTO restaurantDTO = new RestaurantDTO("Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
+        Restaurant restaurant = new Restaurant("Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
 
         when(restaurantMapper.toModel(restaurantDTO)).thenReturn(restaurant);
         when(restaurantService.updateRestaurant(eq(restaurantId), eq(restaurant))).thenReturn(Optional.empty());
@@ -179,7 +199,7 @@ class RestaurantControllerTest {
     @Test
     void updateRestaurant_WhenInvalidId_ShouldReturn400() throws Exception {
         // Given
-        RestaurantDTO restaurantDTO = new RestaurantDTO("Restaurant", "Address", "Cuisine", 50);
+        RestaurantDTO restaurantDTO = new RestaurantDTO("Restaurant", "Address", "Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
 
         // When & Then
         mockMvc.perform(put("/v1/restaurants/invalid-id")
@@ -223,12 +243,15 @@ class RestaurantControllerTest {
         ObjectId restaurantId = new ObjectId();
         SpaceDTO spaceDTO = new SpaceDTO("Private Room", 2, 10);
         Space space = new Space("Private Room", 2, 10);
-        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
         updatedRestaurant.setId(restaurantId);
         updatedRestaurant.getSpaces().add(space);
 
         SpaceDTO returnedSpaceDTO = new SpaceDTO(UUID.randomUUID(), "Private Room", 2, 10);
-        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 50, Arrays.asList(returnedSpaceDTO));
+        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(
+                restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 50, Arrays.asList(returnedSpaceDTO), 
+                LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(spaceMapper.toModel(any(SpaceDTO.class))).thenReturn(space);
         when(restaurantService.addSpaceToRestaurant(eq(restaurantId), any(Space.class))).thenReturn(Optional.of(updatedRestaurant));
@@ -280,9 +303,12 @@ class RestaurantControllerTest {
         // Given
         ObjectId restaurantId = new ObjectId();
         UUID spaceId = UUID.randomUUID();
-        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(11, 0));
         updatedRestaurant.setId(restaurantId);
-        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 50, Arrays.asList());
+        RestaurantDTO updatedRestaurantDTO = new RestaurantDTO(
+                restaurantId.toString(), "Test Restaurant", "Test Address", "Test Cuisine", 50, Arrays.asList(),
+                LocalTime.of(9, 0), LocalTime.of(11, 0)
+        );
 
         when(restaurantService.removeSpaceFromRestaurant(restaurantId, spaceId)).thenReturn(Optional.of(updatedRestaurant));
         when(restaurantMapper.toDTO(any(Restaurant.class))).thenReturn(updatedRestaurantDTO);

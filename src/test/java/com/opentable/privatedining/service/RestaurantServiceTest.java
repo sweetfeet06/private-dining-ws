@@ -10,15 +10,20 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RestaurantServiceTest {
@@ -32,8 +37,8 @@ class RestaurantServiceTest {
     @Test
     void getAllRestaurants_ShouldReturnAllRestaurants() {
         // Given
-        Restaurant restaurant1 = new Restaurant("Restaurant 1", "Address 1", "Italian", 50);
-        Restaurant restaurant2 = new Restaurant("Restaurant 2", "Address 2", "French", 30);
+        Restaurant restaurant1 = new Restaurant("Restaurant 1", "Address 1", "Italian", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
+        Restaurant restaurant2 = new Restaurant("Restaurant 2", "Address 2", "French", 30, LocalTime.of(9, 0), LocalTime.of(23, 0));
         List<Restaurant> restaurants = Arrays.asList(restaurant1, restaurant2);
 
         when(restaurantRepository.findAll()).thenReturn(restaurants);
@@ -52,7 +57,7 @@ class RestaurantServiceTest {
     void getRestaurantById_WhenRestaurantExists_ShouldReturnRestaurant() {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 40);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 40, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
@@ -84,8 +89,8 @@ class RestaurantServiceTest {
     @Test
     void createRestaurant_ShouldReturnSavedRestaurant() {
         // Given
-        Restaurant inputRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60);
-        Restaurant savedRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60);
+        Restaurant inputRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60, LocalTime.of(9, 0), LocalTime.of(23, 0));
+        Restaurant savedRestaurant = new Restaurant("New Restaurant", "New Address", "New Cuisine", 60, LocalTime.of(9, 0), LocalTime.of(23, 0));
         savedRestaurant.setId(new ObjectId());
 
         when(restaurantRepository.save(inputRestaurant)).thenReturn(savedRestaurant);
@@ -104,10 +109,10 @@ class RestaurantServiceTest {
     void updateRestaurant_WhenRestaurantExists_ShouldReturnUpdatedRestaurant() {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant existingRestaurant = new Restaurant("Old Restaurant", "Old Address", "Old Cuisine", 50);
+        Restaurant existingRestaurant = new Restaurant("Old Restaurant", "Old Address", "Old Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         existingRestaurant.setId(restaurantId);
 
-        Restaurant updatedRestaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70);
+        Restaurant updatedRestaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70, LocalTime.of(9, 0), LocalTime.of(23, 0));
         updatedRestaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(existingRestaurant));
@@ -128,7 +133,7 @@ class RestaurantServiceTest {
     void updateRestaurant_WhenRestaurantNotFound_ShouldReturnEmpty() {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant updatedRestaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70);
+        Restaurant updatedRestaurant = new Restaurant("Updated Restaurant", "Updated Address", "Updated Cuisine", 70, LocalTime.of(9, 0), LocalTime.of(23, 0));
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.empty());
 
@@ -145,7 +150,7 @@ class RestaurantServiceTest {
     void deleteRestaurant_WhenRestaurantExists_ShouldReturnTrue() {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant existingRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant existingRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         existingRestaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(existingRestaurant));
@@ -178,11 +183,11 @@ class RestaurantServiceTest {
     void addSpaceToRestaurant_WhenRestaurantExists_ShouldReturnUpdatedRestaurant() {
         // Given
         ObjectId restaurantId = new ObjectId();
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
 
         Space space = new Space("Private Room", 2, 10);
-        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         updatedRestaurant.setId(restaurantId);
         updatedRestaurant.getSpaces().add(space);
 
@@ -226,11 +231,11 @@ class RestaurantServiceTest {
         Space space = new Space("Private Room", 2, 10);
         space.setId(spaceId);
 
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
         restaurant.getSpaces().add(space);
 
-        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant updatedRestaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         updatedRestaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
@@ -272,7 +277,7 @@ class RestaurantServiceTest {
         Space space = new Space("Private Room", 2, 10);
         space.setId(spaceId);
 
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
         restaurant.getSpaces().add(space);
 
@@ -294,7 +299,7 @@ class RestaurantServiceTest {
         ObjectId restaurantId = new ObjectId();
         UUID spaceId = UUID.randomUUID();
 
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
@@ -332,7 +337,7 @@ class RestaurantServiceTest {
         Space space = new Space("Private Room", 2, 10);
         space.setId(spaceId);
 
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
         restaurant.getSpaces().add(space);
 
@@ -352,7 +357,7 @@ class RestaurantServiceTest {
         ObjectId restaurantId = new ObjectId();
         UUID spaceId = UUID.randomUUID();
 
-        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50);
+        Restaurant restaurant = new Restaurant("Test Restaurant", "Test Address", "Test Cuisine", 50, LocalTime.of(9, 0), LocalTime.of(23, 0));
         restaurant.setId(restaurantId);
 
         when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(restaurant));
