@@ -360,6 +360,7 @@ class ReservationServiceTest {
     @Nested
     @DisplayName("Create reservation version 2  tests")
     class CreateReservationV2Tests {
+        @SuppressWarnings("unchecked")
         @Test
         void createReservation_WhenValidReservation_ShouldReturnSavedReservation() {
             // Given
@@ -476,7 +477,6 @@ class ReservationServiceTest {
         }
         
 
-        @SuppressWarnings("unchecked")
         @Test
         void createReservation_WhenStartBeforeOperatingWindow_ShouldThrowException() {
             // Given
@@ -503,7 +503,6 @@ class ReservationServiceTest {
         }
         
 
-        @SuppressWarnings("unchecked")
         @Test
         void createReservation_WhenEndAfterOperatingWindow_ShouldThrowException() {
             // Given

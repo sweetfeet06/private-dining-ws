@@ -59,6 +59,13 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(HttpStatus.BAD_REQUEST, "Invalid request parameters", request);
     }
 
+    @ExceptionHandler(ReservationOutsideOperatingWindowException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(
+            ReservationOutsideOperatingWindowException ex, WebRequest request) {
+        logger.warn("Reservation outside operating window: {}", ex.getMessage());
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
     private ResponseEntity<Map<String, Object>> buildErrorResponse(
             HttpStatus status, String message, WebRequest request) {
         Map<String, Object> errorDetails = new HashMap<>();

@@ -165,17 +165,6 @@ public class ReservationService {
                     startTime, endTime));
     }
 
-    private boolean hasOverlappingReservationExcluding(ObjectId restaurantId, UUID spaceId,
-                                                       LocalDateTime startTime, LocalDateTime endTime,
-                                                       ObjectId excludeReservationId) {
-        return reservationRepository.findAll().stream()
-            .anyMatch(existing -> !existing.getId().equals(excludeReservationId) &&
-                existing.getRestaurantId().equals(restaurantId) &&
-                existing.getSpaceId().equals(spaceId) &&
-                isTimeOverlapping(existing.getStartTime(), existing.getEndTime(),
-                    startTime, endTime));
-    }
-
     private boolean isTimeOverlapping(LocalDateTime existingStart, LocalDateTime existingEnd,
                                       LocalDateTime newStart, LocalDateTime newEnd) {
         return newStart.isBefore(existingEnd) && newEnd.isAfter(existingStart);
