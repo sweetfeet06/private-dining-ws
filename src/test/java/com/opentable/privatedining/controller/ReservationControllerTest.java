@@ -4,14 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opentable.privatedining.dto.ReservationDTO;
 import com.opentable.privatedining.exception.GlobalExceptionHandler;
 import com.opentable.privatedining.exception.InvalidPartySizeException;
-import com.opentable.privatedining.exception.ReservationConflictException;
-import com.opentable.privatedining.exception.ReservationNotFoundException;
-import com.opentable.privatedining.exception.RestaurantNotFoundException;
-import com.opentable.privatedining.exception.SpaceNotFoundException;
+import com.opentable.privatedining.exception.ReservationOutsideOperatingWindowException;
 import com.opentable.privatedining.mapper.ReservationMapper;
 import com.opentable.privatedining.model.Reservation;
 import com.opentable.privatedining.service.ReservationService;
 import org.bson.types.ObjectId;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -20,18 +19,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({ReservationController.class, GlobalExceptionHandler.class})
+@WebMvcTest({ReservationController.class, ReservationControllerV2.class, GlobalExceptionHandler.class})
 class ReservationControllerTest {
 
     @Autowired
@@ -110,46 +109,6 @@ class ReservationControllerTest {
     }
 
     @Test
-    void createReservation_WhenValidReservation_ShouldReturnCreatedReservation() throws Exception {
-        // Given
-        ReservationDTO inputReservationDTO = createTestReservationDTO("customer@example.com", 4);
-        Reservation reservation = createTestReservation("customer@example.com", 4);
-        Reservation savedReservation = createTestReservation("customer@example.com", 4);
-        savedReservation.setId(new ObjectId());
-        ReservationDTO savedReservationDTO = createTestReservationDTO("customer@example.com", 4);
-        savedReservationDTO.setId(savedReservation.getId().toString());
-
-        when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
-        when(reservationService.createReservation(any(Reservation.class))).thenReturn(savedReservation);
-        when(reservationMapper.toDTO(any(Reservation.class))).thenReturn(savedReservationDTO);
-
-        // When & Then
-        mockMvc.perform(post("/v1/reservations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(inputReservationDTO)))
-                .andExpect(status().isCreated())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.customerEmail").value("customer@example.com"))
-                .andExpect(jsonPath("$.partySize").value(4));
-    }
-
-    @Test
-    void createReservation_WhenInvalidPartySize_ShouldReturn400() throws Exception {
-        // Given
-        ReservationDTO inputReservationDTO = createTestReservationDTO("invalid@example.com", 4);
-        Reservation reservation = createTestReservation("invalid@example.com", 4);
-
-        when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
-        when(reservationService.createReservation(any(Reservation.class))).thenThrow(new InvalidPartySizeException(4, 2, 3));
-
-        // When & Then
-        mockMvc.perform(post("/v1/reservations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(inputReservationDTO)))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
     void deleteReservation_WhenReservationExists_ShouldReturn204() throws Exception {
         // Given
         ObjectId reservationId = new ObjectId();
@@ -176,6 +135,137 @@ class ReservationControllerTest {
         // When & Then
         mockMvc.perform(delete("/v1/reservations/invalid-id"))
                 .andExpect(status().isBadRequest());
+    }
+    
+    @Nested
+    @DisplayName("Original create reservation tests")
+    class CreateReservationV1Tests {
+        @Test
+        void createReservation_WhenValidReservation_ShouldReturnCreatedReservation() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("customer@example.com", 4);
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            Reservation savedReservation = createTestReservation("customer@example.com", 4);
+            savedReservation.setId(new ObjectId());
+            ReservationDTO savedReservationDTO = createTestReservationDTO("customer@example.com", 4);
+            savedReservationDTO.setId(savedReservation.getId().toString());
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservation(any(Reservation.class))).thenReturn(savedReservation);
+            when(reservationMapper.toDTO(any(Reservation.class))).thenReturn(savedReservationDTO);
+
+            // When & Then
+            mockMvc.perform(post("/v1/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isCreated())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(jsonPath("$.customerEmail").value("customer@example.com"))
+                    .andExpect(jsonPath("$.partySize").value(4));
+        }
+
+        @Test
+        void createReservation_WhenInvalidPartySize_ShouldReturn400() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("invalid@example.com", 4);
+            Reservation reservation = createTestReservation("invalid@example.com", 4);
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservation(any(Reservation.class))).thenThrow(new InvalidPartySizeException(4, 2, 3));
+
+            // When & Then
+            mockMvc.perform(post("/v1/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+    
+    @Nested
+    @DisplayName("Create reservation version 2 tests")
+    class CreateReservationV2Tests {
+
+        @Test
+        void createReservationV2_WhenValidReservation_ShouldReturnCreatedReservation() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("customer@example.com", 4);
+            Reservation reservation = createTestReservation("customer@example.com", 4);
+            Reservation savedReservation = createTestReservation("customer@example.com", 4);
+            savedReservation.setId(new ObjectId());
+            ReservationDTO savedReservationDTO = createTestReservationDTO("customer@example.com", 4);
+            savedReservationDTO.setId(savedReservation.getId().toString());
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservationV2(any(Reservation.class))).thenReturn(savedReservation);
+            when(reservationMapper.toDTO(any(Reservation.class))).thenReturn(savedReservationDTO);
+
+            // When & Then
+            mockMvc.perform(post("/v2/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isCreated())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(jsonPath("$.customerEmail").value("customer@example.com"))
+                    .andExpect(jsonPath("$.partySize").value(4));
+        }
+
+        @Test
+        void createReservationV2_WhenInvalidPartySize_ShouldReturn400() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("invalid@example.com", 4);
+            Reservation reservation = createTestReservation("invalid@example.com", 4);
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservationV2(any(Reservation.class))).thenThrow(new InvalidPartySizeException(4, 2, 3));
+
+            // When & Then
+            mockMvc.perform(post("/v2/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void createReservationV2_WhenStartBeforeOperatingWindow_ShouldReturn400() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("invalid@example.com", 4);
+            Reservation reservation = createTestReservation("invalid@example.com", 4);
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservationV2(any(Reservation.class))).thenThrow(
+                    new ReservationOutsideOperatingWindowException(
+                            reservation.getId(), reservation.getStartTime(), reservation.getEndTime(),
+                            reservation.getStartTime().toLocalTime().minusMinutes(1), LocalTime.of(23, 0)
+                    )
+            );
+
+            // When & Then
+            mockMvc.perform(post("/v2/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isBadRequest());
+        }
+        
+        @Test
+        void createReservationV2_WhenEndAfterOperatingWindow_ShouldReturn400() throws Exception {
+            // Given
+            ReservationDTO inputReservationDTO = createTestReservationDTO("invalid@example.com", 4);
+            Reservation reservation = createTestReservation("invalid@example.com", 4);
+
+            when(reservationMapper.toModel(any(ReservationDTO.class))).thenReturn(reservation);
+            when(reservationService.createReservationV2(any(Reservation.class))).thenThrow(
+                    new ReservationOutsideOperatingWindowException(
+                            reservation.getId(), reservation.getStartTime(), reservation.getEndTime(),
+                            LocalTime.of(23, 0), reservation.getEndTime().toLocalTime().plusMinutes(1)
+                    )
+            );
+
+            // When & Then
+            mockMvc.perform(post("/v2/reservations")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(inputReservationDTO)))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     private Reservation createTestReservation(String customerEmail, int partySize) {
