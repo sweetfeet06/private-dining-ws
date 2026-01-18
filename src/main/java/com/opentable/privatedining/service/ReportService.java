@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.ExampleMatcher;
+import org.springframework.stereotype.Service;
 
 import com.opencsv.bean.StatefulBeanToCsv;
 import com.opencsv.bean.StatefulBeanToCsvBuilder;
@@ -24,6 +25,7 @@ import com.opentable.privatedining.model.Reservation;
 import com.opentable.privatedining.model.Restaurant;
 import com.opentable.privatedining.repository.ReservationRepository;
 
+@Service
 public class ReportService {
         private final ReservationRepository reservationRepository;
         
