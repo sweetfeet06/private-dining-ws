@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,8 @@ import com.opentable.privatedining.repository.ReservationRepository;
 
 @Service
 public class ReservationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ReservationService.class);
 
     private final ReservationRepository reservationRepository;
 
@@ -59,7 +63,9 @@ public class ReservationService {
     	ExampleMatcher matcher = ExampleMatcher.matching();
     	  
     	Example<Reservation> example = Example.of(probe, matcher);
-    	return reservationRepository.findAll(example);
+    	List<Reservation> existingReservations = reservationRepository.findAll(example);
+    	logger.atInfo().log("Found {} reservations for space [{}]", existingReservations.size(), spaceId);
+        return existingReservations;
     }
 
     public Reservation createReservation(Reservation reservation) {
