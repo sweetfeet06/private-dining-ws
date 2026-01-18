@@ -535,8 +535,8 @@ class ReservationServiceTest {
         reservation.setPartySize(partySize);
         reservation.setRestaurantId(new ObjectId());
         reservation.setSpaceId(UUID.randomUUID());
-        reservation.setStartTime(LocalDateTime.now().plusDays(1));
-        reservation.setEndTime(LocalDateTime.now().plusDays(1).plusHours(2));
+        reservation.setStartTime(LocalDateTime.now().withHour(14).plusDays(1));
+        reservation.setEndTime(LocalDateTime.now().plusDays(18).plusHours(2));
         reservation.setStatus("CONFIRMED");
         return reservation;
     }
