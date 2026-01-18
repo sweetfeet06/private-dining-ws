@@ -58,7 +58,8 @@ public class RestaurantController {
     })
     public ResponseEntity<RestaurantDTO> getRestaurantById(
             @Parameter(description = "ID of the restaurant to retrieve", required = true)
-            @PathVariable String id) {
+            @PathVariable String id
+    ) {
         try {
             ObjectId objectId = new ObjectId(id);
             Optional<Restaurant> restaurant = restaurantService.getRestaurantById(objectId);

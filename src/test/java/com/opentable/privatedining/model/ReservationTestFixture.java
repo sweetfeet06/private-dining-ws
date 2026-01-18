@@ -12,13 +12,25 @@ public class ReservationTestFixture {
             LocalDateTime endTime,
             Integer partySize
     ) {
+        return reservation(
+                ObjectId.get(), UUID.randomUUID(), startTime, endTime, partySize
+        );
+    };
+    
+    public static Reservation reservation(
+            ObjectId restaurantId,
+            UUID spaceId,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            Integer partySize
+    ) {
         if (endTime.isBefore(startTime)) {
             throw new IllegalStateException("start time is after end time");
         }
-        
+                
         return new Reservation(
-                ObjectId.get(), 
-                UUID.randomUUID(), 
+                restaurantId,
+                spaceId,
                 "someCustomer@email.com",
                 startTime,
                 endTime,

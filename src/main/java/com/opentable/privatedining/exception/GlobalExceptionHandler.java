@@ -65,6 +65,14 @@ public class GlobalExceptionHandler {
         logger.warn("Reservation outside operating window: {}", ex.getMessage());
         return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
+    
+    @ExceptionHandler(ReportCreationException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(
+            ReportCreationException ex, WebRequest request
+    ) {
+        logger.warn("Report could not be generated: {}", ex.getMessage());
+        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), request);
+    }
 
     private ResponseEntity<Map<String, Object>> buildErrorResponse(
             HttpStatus status, String message, WebRequest request) {
